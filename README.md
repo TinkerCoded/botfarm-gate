@@ -2,7 +2,7 @@
 
 A WordPress plugin that stops bot-farm traffic from poisoning your engagement signals, ad quality and analytics.
 
-Built from what a sports news publisher learned the hard way: rented bot farms hit sites every day with fixed screen sizes, rotating residential IPs and plausible user agents. They don't just inflate stats. They load your ads (invalid traffic your ad network bills you for), they send Web Vitals, and they leave as bounces, which feeds the engagement signals search and discovery surfaces use to judge your site. Blocking them at the edge misses most of them (the IPs rotate), and cleaning your analytics after the fact is too late (the ads and signals already fired).
+Built from what a sports news publisher learned the hard way: rented bot farms hit sites every day with fixed screen sizes, rotating residential IPs and plausible user agents. They don't just inflate stats. They load ads billed as invalid traffic and leave as bounces without ever behaving like readers, which feeds the engagement signals search and discovery surfaces use to judge your site. Blocking them at the edge misses most of them (the IPs rotate), and cleaning your analytics after the fact is too late (the ads and signals already fired).
 
 BotFarm Gate catches them **inside the page, before anything else runs**, and at your analytics proxy for farms that never load pages at all.
 
