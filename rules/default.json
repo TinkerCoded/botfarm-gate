@@ -1,0 +1,54 @@
+{
+  "format": 1,
+  "version": "2026-12-22",
+  "rules": [
+    {
+      "id": "px1280",
+      "label": "1280x1200 farm (any user agent)",
+      "mode": "on",
+      "scope": "page",
+      "cf_list": true,
+      "cond": { "screen": "1280x1200" }
+    },
+    {
+      "id": "px800",
+      "label": "800x600 farm (any user agent)",
+      "mode": "on",
+      "scope": "page",
+      "cf_list": false,
+      "cond": { "screen": "800x600" }
+    },
+    {
+      "id": "px375-desktop",
+      "label": "iPhone screen (375x812) with a desktop Chrome user agent",
+      "mode": "on",
+      "scope": "both",
+      "cf_list": false,
+      "cond": { "screen": "375x812", "os": "desktop", "browser": ["chrome"], "touch": "none" }
+    },
+    {
+      "id": "px375-android",
+      "label": "iPhone screen (375x812) with an Android user agent",
+      "mode": "on",
+      "scope": "page",
+      "cf_list": false,
+      "cond": { "screen": "375x812", "os": "android" }
+    },
+    {
+      "id": "px375-oldchrome",
+      "label": "iPhone screen (375x812) with Chrome older than 100",
+      "mode": "log",
+      "scope": "page",
+      "cf_list": false,
+      "cond": { "screen": "375x812", "browser": ["chrome", "crios"], "max": 99 }
+    },
+    {
+      "id": "px375-crios-ios18",
+      "label": "iPhone screen (375x812), Chrome for iOS 147-151 on iOS 18",
+      "mode": "log",
+      "scope": "page",
+      "cf_list": false,
+      "cond": { "screen": "375x812", "browser": ["crios"], "min": 147, "max": 151, "ios_major": 18 }
+    }
+  ]
+}
