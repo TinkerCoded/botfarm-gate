@@ -30,8 +30,11 @@ class BFG_Gate {
     }
 
     private static function cfg_path(): string {
-        return WP_CONTENT_DIR . '/' . self::CFG_DIR . '/config.json';
+        return WP_CONTENT_DIR . '/' . self::CFG_DIR . '/config.php';
     }
+
+    /** First line stops PHP if the file is requested over the web; JSON follows. */
+    const CFG_GUARD = "<?php exit; ?>\n";
 
     /** True when Tinker Stats for Rybbit with the 1.6.0 hook is active. */
     public static function tsfr_hook_available(): bool {
@@ -51,7 +54,8 @@ class BFG_Gate {
             'generic'    => $s['generic'],
             'rules'      => BFG_Rules::beacon_rules(),
         ];
-        return false !== @file_put_contents( self::cfg_path(), wp_json_encode( $cfg ), LOCK_EX ); // phpcs:ignore
+        @unlink( $dir . '/config.json' ); // phpcs:ignore -- pre-1.0.5 location, was web-readable.
+        return false !== @file_put_contents( self::cfg_path(), self::CFG_GUARD . wp_json_encode( $cfg ), LOCK_EX ); // phpcs:ignore
     }
 
     public static function deploy(): bool {

@@ -27,14 +27,14 @@ if ( false === $secret || strlen( $secret ) !== SODIUM_CRYPTO_SIGN_SECRETKEYBYTE
 }
 // Refuse to sign if the plugin's built-in public key doesn't belong to this
 // secret key: every install would reject the signature.
-$main = file_get_contents( dirname( __DIR__ ) . '/botfarm-gate.php' );
-if ( ! preg_match( "/define\\( 'BFG_RULES_PUBKEY', '([^']*)' \\)/", $main, $m ) ) {
-    fwrite( STDERR, "Could not find BFG_RULES_PUBKEY in botfarm-gate.php.\n" );
+$main = file_get_contents( dirname( __DIR__ ) . '/includes/class-bfg-updates.php' );
+if ( ! preg_match( "/const PUBKEY = '([^']*)';/", $main, $m ) ) {
+    fwrite( STDERR, "Could not find PUBKEY in includes/class-bfg-updates.php.\n" );
     exit( 1 );
 }
 $derived = base64_encode( sodium_crypto_sign_publickey_from_secretkey( $secret ) );
 if ( ! hash_equals( $derived, $m[1] ) ) {
-    fwrite( STDERR, "MISMATCH: botfarm-gate.php has BFG_RULES_PUBKEY\n  {$m[1]}\nbut this secret key's public key is\n  $derived\nNothing was signed.\n" );
+    fwrite( STDERR, "MISMATCH: class-bfg-updates.php has PUBKEY\n  {$m[1]}\nbut this secret key's public key is\n  $derived\nNothing was signed.\n" );
     exit( 1 );
 }
 file_put_contents( $rules . '.sig', base64_encode( sodium_crypto_sign_detached( $body, $secret ) ) . "\n" );

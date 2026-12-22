@@ -463,17 +463,28 @@ class BFG_Admin {
     public static function admin_bar( WP_Admin_Bar $bar ): void {
         if ( ! current_user_can( 'manage_options' ) ) return;
         $today = BFG_Counters::day();
-        $parts = [];
+        $rows  = [];
+        $total = 0;
         foreach ( BFG_Rules::all() as $r ) {
             if ( $r['mode'] === 'off' ) continue;
-            $n = (int) ( $today[ $r['id'] ]['page'] ?? 0 ) + (int) ( $today[ $r['id'] ]['beacon'] ?? 0 );
-            $parts[] = $r['id'] . ': ' . $n;
+            $p      = (int) ( $today[ $r['id'] ]['page'] ?? 0 );
+            $b      = (int) ( $today[ $r['id'] ]['beacon'] ?? 0 );
+            $total += $p + $b;
+            $rows[] = [ $r['id'], $p, $b, $r['mode'] ];
         }
         $bar->add_node( [
             'id'    => 'bfg',
-            'title' => 'BFG ' . implode( ' · ', $parts ),
+            'title' => 'BFG: ' . number_format_i18n( $total ) . ' today',
             'href'  => self::url(),
-            'meta'  => [ 'title' => 'BotFarm Gate matches today (UTC), page + beacon' ],
+            'meta'  => [ 'title' => 'BotFarm Gate matches today (UTC)' ],
         ] );
+        foreach ( $rows as [ $id, $p, $b, $mode ] ) {
+            $bar->add_node( [
+                'parent' => 'bfg',
+                'id'     => 'bfg-' . $id,
+                'title'  => esc_html( $id ) . ': ' . number_format_i18n( $p ) . ' page / ' . number_format_i18n( $b ) . ' beacon' . ( $mode === 'log' ? ' (log)' : '' ),
+                'href'   => self::url(),
+            ] );
+        }
     }
 }

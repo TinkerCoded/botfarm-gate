@@ -182,8 +182,8 @@ class BFG_Rules {
     public static function maybe_merge_bundled(): void {
         $set = self::bundled();
         $ver = (string) ( $set['version'] ?? '' );
-        if ( $ver === '' || $ver === get_option( self::SET_VERSION, '' ) ) {
-            return;
+        if ( $ver === '' || ! BFG_Updates::set_newer( $ver, (string) get_option( self::SET_VERSION, '' ) ) ) {
+            return; // Same or older than what this site already has (e.g. a newer pulled set).
         }
         $res = self::merge( self::all(), (array) $set['rules'] );
         self::save( $res['rules'] );

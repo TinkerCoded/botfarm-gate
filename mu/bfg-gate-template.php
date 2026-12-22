@@ -9,7 +9,8 @@
  *   - Tinker Stats for Rybbit ≥ 1.6.0: hooks `tinker_stats_track_allow`.
  *   - Generic: a configured POST path + JSON screen fields, gated here.
  *
- * Config sidecar: wp-content/bfg-gate/config.json (written by the plugin).
+ * Config sidecar: wp-content/bfg-gate/config.php (written by the plugin;
+ * first line exits, so the web gets nothing).
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -18,11 +19,13 @@ defined( 'ABSPATH' ) || exit;
     if ( defined( 'BFG_DISABLE' ) && BFG_DISABLE ) {
         return;
     }
-    $cfg_path = WP_CONTENT_DIR . '/bfg-gate/config.json';
+    $cfg_path = WP_CONTENT_DIR . '/bfg-gate/config.php';
     if ( ! is_readable( $cfg_path ) ) {
         return;
     }
-    $cfg = json_decode( (string) @file_get_contents( $cfg_path ), true ); // phpcs:ignore
+    $raw = (string) @file_get_contents( $cfg_path ); // phpcs:ignore
+    $nl  = strpos( $raw, "\n" );
+    $cfg = false === $nl ? null : json_decode( substr( $raw, $nl + 1 ), true );
     if ( ! is_array( $cfg ) || empty( $cfg['rules'] ) || empty( $cfg['plugin_dir'] ) ) {
         return;
     }

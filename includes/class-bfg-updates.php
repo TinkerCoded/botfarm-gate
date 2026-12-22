@@ -18,9 +18,38 @@ class BFG_Updates {
     const SIG_URL   = 'https://raw.githubusercontent.com/TinkerCoded/botfarm-gate/main/rules/default.json.sig';
     const PENDING   = 'bfg_update_pending';
 
-    /** Base64 Ed25519 public key for the rules signing key. Empty = updates disabled. */
+    /**
+     * Maintainer's Ed25519 public key (base64). Verifies pulled rule sets and
+     * release packages. A class constant on purpose: nothing defined earlier
+     * (wp-config, another plugin) can swap the trusted key.
+     */
+    const PUBKEY = 'SRlujY2pm3de5AMUOvRnfaFbuBTYjhd8ivwjTNpkrgU=';
+
     public static function public_key(): string {
-        return defined( 'BFG_RULES_PUBKEY' ) ? (string) BFG_RULES_PUBKEY : '';
+        return self::PUBKEY;
+    }
+
+    /** True when rule-set version $a is newer than $b (versions are YYYY-MM-DD, optionally -N). */
+    public static function set_newer( string $a, string $b ): bool {
+        if ( $b === '' ) return $a !== '';
+        return version_compare( str_replace( '-', '.', $a ), str_replace( '-', '.', $b ), '>' );
+    }
+
+    /** Signature + JSON + not-older checks, shared by fetch() and apply(). */
+    private static function check_set( string $body, string $sig ) {
+        if ( ! self::verify( $body, $sig, self::public_key() ) ) {
+            return new WP_Error( 'bfg_upd', 'Signature check FAILED. The downloaded rules were rejected and nothing was changed.' );
+        }
+        $set = json_decode( $body, true );
+        if ( ! is_array( $set ) || ! isset( $set['rules'] ) || ! is_string( $set['version'] ?? null )
+            || ! preg_match( '/^\d{4}-\d{2}-\d{2}(-\d+)?$/', $set['version'] ) ) {
+            return new WP_Error( 'bfg_upd', 'Rule set is not valid.' );
+        }
+        $have = (string) get_option( BFG_Rules::SET_VERSION, '' );
+        if ( $have !== '' && self::set_newer( $have, $set['version'] ) ) {
+            return new WP_Error( 'bfg_upd', 'The published rule set (' . $set['version'] . ') is older than yours (' . $have . '). Refused; nothing was changed.' );
+        }
+        return $set;
     }
 
     public static function available(): bool {
@@ -56,26 +85,26 @@ class BFG_Updates {
             return new WP_Error( 'bfg_upd', 'Could not download the rule set.' );
         }
         $body = (string) wp_remote_retrieve_body( $r );
-        if ( ! self::verify( $body, (string) wp_remote_retrieve_body( $s ), self::public_key() ) ) {
-            return new WP_Error( 'bfg_upd', 'Signature check FAILED. The downloaded rules were rejected and nothing was changed.' );
-        }
-        $set = json_decode( $body, true );
-        if ( ! is_array( $set ) || ! isset( $set['rules'] ) ) {
-            return new WP_Error( 'bfg_upd', 'Rule set is not valid JSON.' );
-        }
+        $sig  = (string) wp_remote_retrieve_body( $s );
+        $set  = self::check_set( $body, $sig );
+        if ( is_wp_error( $set ) ) return $set;
         $preview = BFG_Rules::merge( BFG_Rules::all(), (array) $set['rules'] );
-        set_transient( self::PENDING, [ 'version' => (string) ( $set['version'] ?? '' ), 'rules' => $set['rules'] ], HOUR_IN_SECONDS );
-        return [ 'version' => (string) ( $set['version'] ?? '' ), 'report' => $preview['report'] ];
+        // Stage the signed bytes, not decoded rules: apply() verifies them again.
+        set_transient( self::PENDING, [ 'body' => $body, 'sig' => $sig ], HOUR_IN_SECONDS );
+        return [ 'version' => $set['version'], 'report' => $preview['report'] ];
     }
 
-    /** Apply the staged set (re-merged against current rules). */
+    /** Apply the staged set after re-verifying it (re-merged against current rules). */
     public static function apply(): bool {
         $p = get_transient( self::PENDING );
-        if ( ! is_array( $p ) ) return false;
-        $res = BFG_Rules::merge( BFG_Rules::all(), (array) $p['rules'] );
-        BFG_Rules::save( $res['rules'] );
         delete_transient( self::PENDING );
-        update_option( 'bfg_last_merge', [ 'source' => 'pull', 'version' => $p['version'], 'time' => time(), 'report' => $res['report'] ], false );
+        if ( ! is_array( $p ) || ! isset( $p['body'], $p['sig'] ) ) return false;
+        $set = self::check_set( (string) $p['body'], (string) $p['sig'] );
+        if ( is_wp_error( $set ) ) return false;
+        $res = BFG_Rules::merge( BFG_Rules::all(), (array) $set['rules'] );
+        BFG_Rules::save( $res['rules'] );
+        update_option( BFG_Rules::SET_VERSION, $set['version'], false );
+        update_option( 'bfg_last_merge', [ 'source' => 'pull', 'version' => $set['version'], 'time' => time(), 'report' => $res['report'] ], false );
         return true;
     }
 }

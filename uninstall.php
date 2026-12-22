@@ -28,5 +28,6 @@ delete_site_transient( 'bfg_release' );
 $bfg_mu = ( defined( 'WPMU_PLUGIN_DIR' ) ? WPMU_PLUGIN_DIR : WP_CONTENT_DIR . '/mu-plugins' ) . '/bfg-gate.php';
 @unlink( $bfg_mu ); // phpcs:ignore
 @unlink( WP_CONTENT_DIR . '/bfg-gate/config.json' ); // phpcs:ignore
+@unlink( WP_CONTENT_DIR . '/bfg-gate/config.php' ); // phpcs:ignore
 @unlink( WP_CONTENT_DIR . '/bfg-gate/index.php' ); // phpcs:ignore
 @rmdir( WP_CONTENT_DIR . '/bfg-gate' ); // phpcs:ignore

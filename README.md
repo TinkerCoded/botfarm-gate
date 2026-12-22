@@ -39,7 +39,7 @@ Impossible combinations (no real reader has them) ship **on**. Version-pinned si
 
 ## Rule updates
 
-Rules ship with each release. Between releases, **Settings → BotFarm Gate → Rule Updates** can pull the current default set from this repository. Pulled rules are verified against an Ed25519 signature made with the maintainer's private key (never stored on GitHub); a file that fails the check is rejected.
+Rules ship with each release. Between releases, **Settings → BotFarm Gate → Rule Updates** can pull the current default set from this repository. Pulled rules are verified against an Ed25519 signature made with the maintainer's private key (never stored on GitHub); a file that fails the check is rejected, and so is a set older than the one you already have.
 
 Updates, from a release or a pull, only ever **add or correct**:
 
@@ -52,12 +52,12 @@ Updates, from a release or a pull, only ever **add or correct**:
 
 1. Download `botfarm-gate-vX.Y.Z.zip` from the [latest release](https://github.com/TinkerCoded/botfarm-gate/releases/latest) (not GitHub's "Source code" zip), then **Plugins → Add New → Upload**.
 2. **Settings → BotFarm Gate**. Defaults are active immediately.
-3. If you use page caching (FastCGI, Cloudflare HTML caching, a caching plugin), purge it so cached pages carry the detector.
+3. If you use page caching (FastCGI, Cloudflare HTML caching, a caching plugin), purge it so cached pages carry the detector. Administrators are skipped by default, so if your cache stores pages for logged-in users, those cached copies won't carry the detector: keep logged-in users out of the cache (most caches do this already) or untick **Skip detection for administrators**.
 4. Optional: Beacon Gate, Cloudflare and Diagnostics tabs.
 
 Requires WordPress 6.3+, PHP 7.4+ with the sodium extension (bundled since 7.2).
 
-After that, updates arrive in **Dashboard → Updates** like any other plugin, auto-updates included. Every release zip is signed; an install refuses any update whose signature doesn't check out, so a hijacked GitHub account can't push code to your site.
+After that, updates arrive in **Dashboard → Updates** like any other plugin, auto-updates included. Every release is signed over its version and the zip's SHA-256; an install refuses any update whose signature doesn't check out or that isn't newer than what's installed, so a hijacked GitHub account can't push code to your site or roll it back to an older release.
 
 ## Finding your own farm
 
@@ -89,7 +89,7 @@ Tinker Stats 1.6.0+ exposes `tinker_stats_track_allow`. BotFarm Gate's must-use 
 ## Maintainer: signing a rules update
 
 ```bash
-php bin/bfg-keygen.php ~/.bfg-rules-signing.key   # once; prints the public key for BFG_RULES_PUBKEY
+php bin/bfg-keygen.php ~/.bfg-rules-signing.key   # once; prints the public key for BFG_Updates::PUBKEY
 php bin/sign-rules.php ~/.bfg-rules-signing.key   # after every edit to rules/default.json
 ```
 
@@ -100,7 +100,7 @@ Commit `rules/default.json` and `rules/default.json.sig` together.
 1. Bump the version in `botfarm-gate.php` (header and `BFG_VERSION`).
 2. Build `botfarm-gate-vX.Y.Z.zip` with a top folder named `botfarm-gate`.
 3. `php bin/sign-release.php ~/.bfg-rules-signing.key /path/to/botfarm-gate-vX.Y.Z.zip`
-4. Create a GitHub release tagged `vX.Y.Z` and attach **both** the zip and the `.sig`. Release notes become the changelog shown in WordPress.
+4. Create a GitHub release tagged `vX.Y.Z` and attach the zip, the `.vsig` and the `.sig` (the `.sig` serves installs on 1.0.4 and older). Release notes become the changelog shown in WordPress.
 
 Installs check for new releases twice a day. An unsigned release is never offered.
 

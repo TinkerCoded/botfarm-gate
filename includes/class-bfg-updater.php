@@ -6,10 +6,13 @@
  * so WordPress never asks wordpress.org about it (and a same-named plugin there
  * can never overwrite it) and instead fires `update_plugins_github.com`.
  *
- * Packages are verified before install: every release zip must come with a
- * detached Ed25519 signature (`<zip>.sig`) made by the maintainer's key, the
- * same key that signs rule updates. Missing or wrong signature = update
- * refused. A hijacked GitHub account cannot ship code to installs.
+ * Packages are verified before install. Every release carries `<zip>.vsig`:
+ * an Ed25519 signature, by the maintainer's key, over the release's version
+ * AND the zip's SHA-256. So a zip can't be swapped, and an older signed zip
+ * can't be renamed and re-served as a newer version (rollback). Missing or
+ * wrong signature, or a version not newer than the installed one = refused.
+ * (`<zip>.sig`, a plain signature, is still attached for installs on 1.0.4
+ * and older.)
  *
  * @package BotFarmGate
  */
@@ -65,18 +68,20 @@ class BFG_Updater {
         $ver = ltrim( (string) ( $j['tag_name'] ?? '' ), 'vV' );
         if ( ! preg_match( '/^\d+\.\d+\.\d+$/', $ver ) ) return null;
         $zip_name = 'botfarm-gate-v' . $ver . '.zip';
-        $zip = $sig = '';
+        $zip = $sig = $vsig = '';
         foreach ( (array) ( $j['assets'] ?? [] ) as $a ) {
             $u = (string) ( $a['browser_download_url'] ?? '' );
             if ( strpos( $u, self::DL_PREFIX ) !== 0 ) continue;
             if ( ( $a['name'] ?? '' ) === $zip_name ) $zip = $u;
             if ( ( $a['name'] ?? '' ) === $zip_name . '.sig' ) $sig = $u;
+            if ( ( $a['name'] ?? '' ) === $zip_name . '.vsig' ) $vsig = $u;
         }
-        if ( $zip === '' || $sig === '' ) return null; // Unsigned releases are never offered.
+        if ( $zip === '' || $vsig === '' || $zip !== self::package_url( $ver ) ) return null; // Unsigned releases are never offered.
         return [
             'version'   => $ver,
             'zip'       => $zip,
             'sig'       => $sig,
+            'vsig'      => $vsig,
             'notes'     => (string) ( $j['body'] ?? '' ),
             'url'       => (string) ( $j['html_url'] ?? 'https://github.com/' . self::REPO ),
             'published' => (string) ( $j['published_at'] ?? '' ),
@@ -127,16 +132,20 @@ class BFG_Updater {
         if ( false !== $reply || ! is_string( $package ) || strpos( $package, self::DL_PREFIX ) !== 0 ) {
             return $reply;
         }
+        $ver = self::package_version( $package );
+        if ( null === $ver || version_compare( $ver, BFG_VERSION, '<=' ) ) {
+            return new WP_Error( 'bfg_bad_package', 'BotFarm Gate update refused: the package is not a newer BotFarm Gate release. Nothing was changed.' );
+        }
         if ( ! function_exists( 'download_url' ) ) {
             require_once ABSPATH . 'wp-admin/includes/file.php';
         }
         $file = download_url( $package, 300 );
         if ( is_wp_error( $file ) ) return $file;
 
-        $sig = wp_remote_get( $package . '.sig', [ 'timeout' => 15 ] );
+        $sig = wp_remote_get( $package . '.vsig', [ 'timeout' => 15 ] );
         $ok  = ! is_wp_error( $sig )
             && 200 === (int) wp_remote_retrieve_response_code( $sig )
-            && self::verify_file( $file, (string) wp_remote_retrieve_body( $sig ), BFG_Updates::public_key() );
+            && self::verify_release( $file, $ver, (string) wp_remote_retrieve_body( $sig ), BFG_Updates::public_key() );
 
         if ( ! $ok ) {
             @unlink( $file ); // phpcs:ignore
@@ -145,7 +154,31 @@ class BFG_Updater {
         return $file;
     }
 
-    /** Pure check, used by verified_download() and the tests. */
+    /** Exact download URL for a version; anything else is not ours. */
+    public static function package_url( string $ver ): string {
+        return self::DL_PREFIX . 'v' . $ver . '/botfarm-gate-v' . $ver . '.zip';
+    }
+
+    /** Version from a package URL, or null if the URL isn't exactly a release zip. */
+    public static function package_version( string $url ) {
+        if ( ! preg_match( '#/v(\d+\.\d+\.\d+)/botfarm-gate-v(\d+\.\d+\.\d+)\.zip$#', $url, $m ) || $m[1] !== $m[2] ) {
+            return null;
+        }
+        return $url === self::package_url( $m[1] ) ? $m[1] : null;
+    }
+
+    /** The exact bytes a release signature (.vsig) covers. */
+    public static function release_message( string $ver, string $sha256_hex ): string {
+        return "botfarm-gate release v{$ver} sha256:{$sha256_hex}";
+    }
+
+    /** Pure check: the signature covers this version and this file's hash. */
+    public static function verify_release( string $path, string $ver, string $sig_b64, string $pub_b64 ): bool {
+        if ( $pub_b64 === '' || ! is_readable( $path ) ) return false;
+        return BFG_Updates::verify( self::release_message( $ver, (string) hash_file( 'sha256', $path ) ), $sig_b64, $pub_b64 );
+    }
+
+    /** Plain file signature (the .sig format), kept for tests and tooling. */
     public static function verify_file( string $path, string $sig_b64, string $pub_b64 ): bool {
         if ( $pub_b64 === '' || ! is_readable( $path ) ) return false;
         return BFG_Updates::verify( (string) file_get_contents( $path ), $sig_b64, $pub_b64 );

@@ -5,7 +5,7 @@
  *   php bin/bfg-keygen.php ~/.bfg-rules-signing.key
  *
  * Writes the SECRET key to the given path (mode 600). Keep it off GitHub,
- * back it up. Prints the PUBLIC key: put it in BFG_RULES_PUBKEY in
+ * back it up. Prints the PUBLIC key: put it in BFG_Updates::PUBKEY in
  * botfarm-gate.php for the next release.
  */
 
@@ -25,4 +25,4 @@ file_put_contents( $path, base64_encode( sodium_crypto_sign_secretkey( $pair ) )
 umask( $old );
 chmod( $path, 0600 );
 echo "Secret key written to $path (keep it private, back it up).\n";
-echo "Public key (BFG_RULES_PUBKEY):\n" . base64_encode( sodium_crypto_sign_publickey( $pair ) ) . "\n";
+echo "Public key (BFG_Updates::PUBKEY):\n" . base64_encode( sodium_crypto_sign_publickey( $pair ) ) . "\n";
