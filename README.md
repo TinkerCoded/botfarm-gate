@@ -1,3 +1,5 @@
+Note from the author: This a new project based on my own personal experiences. After seeing how crazy the problem really is, I figured my tested solution to stop the signal poisoning might be useful for others. Work in progress. Ideas for features and integrations welcome. Thanks, T.
+
 # BotFarm Gate
 
 A WordPress plugin that stops bot-farm traffic from poisoning your engagement signals, ad quality and analytics.
