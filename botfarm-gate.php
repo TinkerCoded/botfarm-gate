@@ -3,7 +3,7 @@
  * Plugin Name:       BotFarm Gate
  * Plugin URI:        https://github.com/TinkerCoded/botfarm-gate
  * Description:       Stops bot-farm traffic from poisoning engagement signals, ad quality and analytics. Fingerprint rules kill farm page loads before ads and analytics fire, drop beacon-only farms at your analytics proxy, and optionally feed a Cloudflare IP list.
- * Version:           1.0.1
+ * Version:           1.0.2
  * Requires at least: 6.3
  * Requires PHP:      7.4
  * Author:            TinkerCoded
@@ -11,13 +11,14 @@
  * License:           GPLv2 or later
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain:       botfarm-gate
+ * Update URI:        https://github.com/TinkerCoded/botfarm-gate
  *
  * @package BotFarmGate
  */
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'BFG_VERSION', '1.0.1' );
+define( 'BFG_VERSION', '1.0.2' );
 define( 'BFG_DIR', plugin_dir_path( __FILE__ ) );
 
 /*
@@ -37,6 +38,7 @@ require_once BFG_DIR . 'includes/class-bfg-report.php';
 require_once BFG_DIR . 'includes/class-bfg-cloudflare.php';
 require_once BFG_DIR . 'includes/class-bfg-gate.php';
 require_once BFG_DIR . 'includes/class-bfg-updates.php';
+require_once BFG_DIR . 'includes/class-bfg-updater.php';
 if ( is_admin() || ( defined( 'WP_CLI' ) && WP_CLI ) ) {
     require_once BFG_DIR . 'includes/class-bfg-admin.php';
 }
@@ -45,6 +47,7 @@ BFG_Detector::init();
 BFG_Report::init();
 BFG_Cloudflare::init();
 BFG_Gate::init();
+BFG_Updater::init();
 if ( class_exists( 'BFG_Admin' ) ) {
     BFG_Admin::init();
 } else {

@@ -23,6 +23,7 @@ foreach ( [
 $wpdb->query( "DELETE FROM {$wpdb->options} WHERE option_name LIKE '\_transient\_bfg\_%' OR option_name LIKE '\_transient\_timeout\_bfg\_%'" );
 
 wp_clear_scheduled_hook( 'bfg_cf_prune' );
+delete_site_transient( 'bfg_release' );
 
 $bfg_mu = ( defined( 'WPMU_PLUGIN_DIR' ) ? WPMU_PLUGIN_DIR : WP_CONTENT_DIR . '/mu-plugins' ) . '/bfg-gate.php';
 @unlink( $bfg_mu ); // phpcs:ignore

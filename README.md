@@ -50,14 +50,14 @@ Updates, from a release or a pull, only ever **add or correct**:
 
 ## Install
 
-1. Download the release zip, then **Plugins → Add New → Upload**.
+1. Download `botfarm-gate-vX.Y.Z.zip` from the [latest release](https://github.com/TinkerCoded/botfarm-gate/releases/latest) (not GitHub's "Source code" zip), then **Plugins → Add New → Upload**.
 2. **Settings → BotFarm Gate**. Defaults are active immediately.
 3. If you use page caching (FastCGI, Cloudflare HTML caching, a caching plugin), purge it so cached pages carry the detector.
 4. Optional: Beacon Gate, Cloudflare and Diagnostics tabs.
 
 Requires WordPress 6.3+, PHP 7.4+ with the sodium extension (bundled since 7.2).
 
-GitHub-hosted plugins don't get WordPress auto-updates: watch this repo's releases.
+After that, updates arrive in **Dashboard → Updates** like any other plugin, auto-updates included. Every release zip is signed; an install refuses any update whose signature doesn't check out, so a hijacked GitHub account can't push code to your site.
 
 ## Finding your own farm
 
@@ -94,6 +94,15 @@ php bin/sign-rules.php ~/.bfg-rules-signing.key   # after every edit to rules/de
 ```
 
 Commit `rules/default.json` and `rules/default.json.sig` together.
+
+## Maintainer: publishing a release
+
+1. Bump the version in `botfarm-gate.php` (header and `BFG_VERSION`).
+2. Build `botfarm-gate-vX.Y.Z.zip` with a top folder named `botfarm-gate`.
+3. `php bin/sign-release.php ~/.bfg-rules-signing.key /path/to/botfarm-gate-vX.Y.Z.zip`
+4. Create a GitHub release tagged `vX.Y.Z` and attach **both** the zip and the `.sig`. Release notes become the changelog shown in WordPress.
+
+Installs check for new releases twice a day. An unsigned release is never offered.
 
 ## License
 
