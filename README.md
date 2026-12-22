@@ -2,7 +2,7 @@
 
 A WordPress plugin that stops bot-farm traffic from poisoning your engagement signals, ad quality and analytics.
 
-Built from what one publisher ([Inside The Star](https://insidethestar.com)) learned the hard way: rented bot farms hit sites every day with fixed screen sizes, rotating residential IPs and plausible user agents. They don't just inflate stats. They load your ads (invalid traffic your ad network bills you for), they send Web Vitals, and they leave as bounces, which feeds the engagement signals search and discovery surfaces use to judge your site. Blocking them at the edge misses most of them (the IPs rotate), and cleaning your analytics after the fact is too late (the ads and signals already fired).
+Built from what a sports news publisher learned the hard way: rented bot farms hit sites every day with fixed screen sizes, rotating residential IPs and plausible user agents. They don't just inflate stats. They load your ads (invalid traffic your ad network bills you for), they send Web Vitals, and they leave as bounces, which feeds the engagement signals search and discovery surfaces use to judge your site. Blocking them at the edge misses most of them (the IPs rotate), and cleaning your analytics after the fact is too late (the ads and signals already fired).
 
 BotFarm Gate catches them **inside the page, before anything else runs**, and at your analytics proxy for farms that never load pages at all.
 
@@ -18,7 +18,7 @@ Not a set-and-forget security plugin. It's for site owners who read their own an
 
 ## Default rules
 
-These are the farms hitting Inside The Star as of December 2026. They are not site-specific: the same 800x600 fingerprint, for one, shows up in Rybbit's own codebase as a filter for another site.
+These rules were developed, run and refined throughout 2026 on a live production site serving over a million pageviews. They are the farms hitting that site as of December 2026. They are not site-specific: the same 800x600 fingerprint, for one, shows up in Rybbit's own codebase as a filter for another site.
 
 | Rule | Matches | Ships as |
 |---|---|---|

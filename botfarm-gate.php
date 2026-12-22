@@ -3,7 +3,7 @@
  * Plugin Name:       BotFarm Gate
  * Plugin URI:        https://github.com/TinkerCoded/botfarm-gate
  * Description:       Stops bot-farm traffic from poisoning engagement signals, ad quality and analytics. Fingerprint rules kill farm page loads before ads and analytics fire, drop beacon-only farms at your analytics proxy, and optionally feed a Cloudflare IP list.
- * Version:           1.0.2
+ * Version:           1.0.3
  * Requires at least: 6.3
  * Requires PHP:      7.4
  * Author:            TinkerCoded
@@ -18,7 +18,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'BFG_VERSION', '1.0.2' );
+define( 'BFG_VERSION', '1.0.3' );
 define( 'BFG_DIR', plugin_dir_path( __FILE__ ) );
 
 /*
