@@ -476,7 +476,7 @@ class BFG_Admin {
             'id'    => 'bfg',
             'title' => 'BFG: ' . number_format_i18n( $total ) . ' today',
             'href'  => self::url(),
-            'meta'  => [ 'title' => 'BotFarm Gate matches today (UTC)' ],
+            'meta'  => [ 'title' => 'BotFarm Gate matches today' ],
         ] );
         foreach ( $rows as [ $id, $p, $b, $mode ] ) {
             $bar->add_node( [

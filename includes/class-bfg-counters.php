@@ -1,7 +1,8 @@
 <?php
 /**
  * Per-rule daily counters, kept in one non-autoloaded option (not transients:
- * those live in the object cache and vanish on every cache purge).
+ * those live in the object cache and vanish on every cache purge). Days follow
+ * the site's timezone (Settings → General).
  *
  * @package BotFarmGate
  */
@@ -14,13 +15,19 @@ class BFG_Counters {
 
     const OPTION    = 'bfg_counts';
     const KEEP_DAYS = 8;
+    const WEEK_DAYS = 7;
+
+    /** Site-timezone date, today or N days back. Safe at must-use plugin load. */
+    private static function date( int $days_ago = 0 ): string {
+        return current_datetime()->modify( '-' . $days_ago . ' days' )->format( 'Y-m-d' );
+    }
 
     /**
      * @param string $rule Rule id.
      * @param string $kind 'page' (in-page match) or 'beacon' (dropped/logged beacon).
      */
     public static function bump( string $rule, string $kind ): void {
-        $day  = gmdate( 'Y-m-d' );
+        $day  = self::date();
         $data = get_option( self::OPTION, [] );
         if ( ! is_array( $data ) ) {
             $data = [];
@@ -35,9 +42,9 @@ class BFG_Counters {
         update_option( self::OPTION, $data, false );
     }
 
-    /** @return array<string,array<string,int>> rule => [page=>n, beacon=>n] for one UTC day. */
+    /** @return array<string,array<string,int>> rule => [page=>n, beacon=>n] for one site day. */
     public static function day( string $day = '' ): array {
-        $day  = $day ?: gmdate( 'Y-m-d' );
+        $day  = $day ?: self::date();
         $data = get_option( self::OPTION, [] );
         $out  = [];
         foreach ( (array) ( $data[ $day ] ?? [] ) as $key => $n ) {
@@ -47,11 +54,16 @@ class BFG_Counters {
         return $out;
     }
 
-    /** @return array<string,array<string,int>> Summed over the kept days. */
+    /** @return array<string,array<string,int>> Summed over the last 7 site days, today included. */
     public static function week(): array {
         $data = get_option( self::OPTION, [] );
+        $from = self::date( self::WEEK_DAYS - 1 );
+        $to   = self::date();
         $out  = [];
         foreach ( (array) $data as $day => $rows ) {
+            if ( $day < $from || $day > $to ) {
+                continue;
+            }
             foreach ( (array) $rows as $key => $n ) {
                 [ $rule, $kind ] = array_pad( explode( '|', $key, 2 ), 2, 'page' );
                 $out[ $rule ][ $kind ] = (int) ( $out[ $rule ][ $kind ] ?? 0 ) + (int) $n;
