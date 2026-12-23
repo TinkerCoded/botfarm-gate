@@ -29,7 +29,8 @@ class BFG_Updater {
 
     public static function init(): void {
         add_filter( 'update_plugins_github.com', [ __CLASS__, 'offer_update' ], 10, 3 );
-        add_filter( 'plugins_api', [ __CLASS__, 'details' ], 10, 3 );
+        // Last on purpose: some plugins return false here for every plugin but their own.
+        add_filter( 'plugins_api', [ __CLASS__, 'details' ], PHP_INT_MAX, 3 );
         add_filter( 'upgrader_pre_download', [ __CLASS__, 'verified_download' ], 10, 3 );
         add_action( 'load-update-core.php', function () {
             if ( ! empty( $_GET['force-check'] ) ) delete_site_transient( self::CACHE ); // phpcs:ignore
